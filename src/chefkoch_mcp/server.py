@@ -191,12 +191,12 @@ def search_recipes(
 )
 def get_recipe(
     recipe: Annotated[
-        str,
+        str | int,
         Field(
             description=(
-                "Rezept-ID, Chefkoch-URL oder Suchbegriff, z. B. "
-                "'2812481433250378', 'https://www.chefkoch.de/rezepte/...' "
-                "oder 'vegane lasagne'."
+                "Rezept-ID (auch als Zahl), Chefkoch-URL oder Suchbegriff, z. B. "
+                "'2812481433250378', 2812481433250378, "
+                "'https://www.chefkoch.de/rezepte/...' oder 'vegane lasagne'."
             )
         ),
     ],
@@ -216,7 +216,7 @@ def get_recipe(
     def action() -> CallToolResult:
         servings = service.validate_servings(portions)
         with ApiClient() as client:
-            data = service.load_recipe(client, recipe, servings)
+            data = service.load_recipe(client, str(recipe), servings)
         return _result(format_recipe_text(data), data)
 
     return _guard(action)
@@ -238,11 +238,11 @@ def get_recipe(
 )
 def shopping_list(
     recipes: Annotated[
-        list[str],
+        list[str | int],
         Field(
             description=(
-                "Rezept-IDs, Chefkoch-URLs oder Suchbegriffe; mindestens ein "
-                "Eintrag."
+                "Rezept-IDs (auch als Zahl), Chefkoch-URLs oder Suchbegriffe; "
+                "mindestens ein Eintrag."
             ),
             min_length=1,
         ),
@@ -265,7 +265,9 @@ def shopping_list(
         loaded: list[dict[str, Any]] = []
         with ApiClient() as client:
             for reference in recipes:
-                loaded.append(service.load_recipe(client, reference, servings))
+                loaded.append(
+                    service.load_recipe(client, str(reference), servings)
+                )
         data = service.build_shopping_list(loaded, servings)
         return _result(format_shopping_text(data["items"], servings), data)
 

@@ -169,6 +169,39 @@ def test_get_recipe_scales_ingredients(fake_api: str) -> None:
     assert result.structuredContent["requestedServings"] == 4
 
 
+def test_get_recipe_accepts_numeric_id(fake_api: str) -> None:
+    result = _call(
+        fake_api,
+        "get_recipe",
+        {"recipe": 2812481433250378, "portions": 4},
+    )
+
+    assert result.isError is False
+    text = _text(result)
+    assert "Die ultimative vegane Lasagne" in text
+    assert result.structuredContent is not None
+    assert result.structuredContent["id"] == "2812481433250378"
+
+
+def test_shopping_list_accepts_numeric_ids(fake_api: str) -> None:
+    result = _call(
+        fake_api,
+        "shopping_list",
+        {
+            "recipes": [2812481433250378, 2114131340630587],
+            "portions": 4,
+        },
+    )
+
+    assert result.isError is False
+    text = _text(result)
+    assert "Knoblauchzehe(n)" in text
+    assert result.structuredContent is not None
+    assert [
+        recipe["id"] for recipe in result.structuredContent["recipes"]
+    ] == ["2812481433250378", "2114131340630587"]
+
+
 def test_shopping_list_aggregates_ingredients(fake_api: str) -> None:
     result = _call(
         fake_api,
