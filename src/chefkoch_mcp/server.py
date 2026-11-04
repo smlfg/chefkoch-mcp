@@ -60,7 +60,10 @@ def _guard(action: Callable[[], CallToolResult]) -> CallToolResult:
     try:
         return action()
     except CliError as exc:
-        return _error(exc.full_message())
+        message = exc.message
+        if exc.next_step:
+            message = f"{message} Nächster Schritt: {exc.next_step}"
+        return _error(message)
     except (httpx.TimeoutException, TimeoutError):
         return _error(
             "Zeitüberschreitung beim Abruf von Chefkoch.de. "
