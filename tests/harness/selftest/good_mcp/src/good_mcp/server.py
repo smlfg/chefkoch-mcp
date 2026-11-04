@@ -16,7 +16,10 @@ mcp = FastMCP(SERVER_NAME)
 
 @mcp.tool(
     name="search_items",
-    description="Sucht Artikel im Katalog anhand eines Suchbegriffs.",
+    description=(
+        "Sucht Artikel im Katalog anhand eines Suchbegriffs. Use this when you "
+        "need to discover items; use get_item instead to fetch a single item by ID."
+    ),
     annotations=ToolAnnotations(
         readOnlyHint=True, destructiveHint=False, openWorldHint=True
     ),
@@ -30,7 +33,10 @@ def search_items(
 
 @mcp.tool(
     name="get_item",
-    description="Liefert die Details eines Artikels anhand seiner ID.",
+    description=(
+        "Liefert die Details eines Artikels anhand seiner ID. Use this when you "
+        "already know the item ID; use search_items instead to find items by keyword."
+    ),
     annotations=ToolAnnotations(
         readOnlyHint=True, destructiveHint=False, openWorldHint=True
     ),
@@ -44,7 +50,11 @@ def get_item(
 
 @mcp.tool(
     name="book_item",
-    description="Bucht einen Artikel verbindlich nach ausdrücklicher Bestätigung.",
+    description=(
+        "Bucht einen Artikel verbindlich nach ausdrücklicher Bestätigung. Use "
+        "this when you want to book a known item; use get_item instead to "
+        "inspect it before booking."
+    ),
     annotations=ToolAnnotations(
         readOnlyHint=False, destructiveHint=True, openWorldHint=True
     ),
