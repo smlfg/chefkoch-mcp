@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import re
 import sys
 from typing import Annotated, Any, Callable, Literal, Sequence
 
@@ -56,13 +57,60 @@ def _error(message: str) -> CallToolResult:
     )
 
 
+_CLI_NEXT_STEP_REWRITES = (
+    (
+        re.compile(r"suche mit `chefkoch suche \.\.\.`"),
+        "nutze search_recipes",
+    ),
+    (
+        re.compile(r"oder `chefkoch suche \.\.\.`"),
+        "oder search_recipes",
+    ),
+    (
+        re.compile(r"Beispiel: chefkoch suche lasagne"),
+        "Nutze search_recipes mit einem Suchbegriff, z. B. 'lasagne'.",
+    ),
+    (
+        re.compile(r'Beispiel: chefkoch rezept "vegane lasagne"'),
+        "Nutze get_recipe mit Name, ID oder URL.",
+    ),
+    (
+        re.compile(
+            r"Nutze eine ID/URL oder die interaktive Auswahl im Terminal\."
+        ),
+        "Nutze eine eindeutige ID/URL mit get_recipe.",
+    ),
+    (
+        re.compile(r"`chefkoch suche [^`]*`"),
+        "search_recipes",
+    ),
+    (
+        re.compile(r"`chefkoch rezept [^`]*`"),
+        "get_recipe",
+    ),
+    (
+        re.compile(r"`chefkoch einkaufsliste [^`]*`"),
+        "shopping_list",
+    ),
+)
+
+
+def _next_step_for_mcp(next_step: str) -> str:
+    """Ersetzt CLI-Befehle im nächsten Schritt durch die passenden MCP-Tools."""
+    text = next_step
+    for pattern, replacement in _CLI_NEXT_STEP_REWRITES:
+        text = pattern.sub(replacement, text)
+    return text
+
+
 def _guard(action: Callable[[], CallToolResult]) -> CallToolResult:
     try:
         return action()
     except CliError as exc:
         message = exc.message
         if exc.next_step:
-            message = f"{message} Nächster Schritt: {exc.next_step}"
+            next_step = _next_step_for_mcp(exc.next_step)
+            message = f"{message} Nächster Schritt: {next_step}"
         return _error(message)
     except (httpx.TimeoutException, TimeoutError):
         return _error(

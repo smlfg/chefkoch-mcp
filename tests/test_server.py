@@ -225,6 +225,26 @@ def test_shopping_list_aggregates_ingredients(fake_api: str) -> None:
     assert items[("Knoblauchzehe(n)", "")]["amount"] == pytest.approx(4.67)
 
 
+def test_error_next_steps_name_mcp_tools_instead_of_cli_commands(
+    fake_api: str,
+) -> None:
+    missing = _call(fake_api, "get_recipe", {"recipe": "0000000000"})
+    missing_text = _text(missing)
+    assert missing.isError is True
+    assert "Traceback" not in missing_text
+    assert "Nächster Schritt: Prüfe die ID/URL oder nutze search_recipes." in (
+        missing_text
+    )
+    assert "chefkoch suche" not in missing_text.lower()
+
+    empty_query = _call(fake_api, "search_recipes", {"query": "   "})
+    empty_text = _text(empty_query)
+    assert empty_query.isError is True
+    assert "Traceback" not in empty_text
+    assert "search_recipes" in empty_text
+    assert "chefkoch suche" not in empty_text.lower()
+
+
 def test_unreachable_server_is_error_without_traceback() -> None:
     base_url = f"http://127.0.0.1:{_free_port()}"
     result = _call(base_url, "search_recipes", {"query": "lasagne"})
