@@ -1,0 +1,22 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.smlfg/chefkoch-mcp",
+  "title": "Chefkoch",
+  "description": "Read-only MCP server for Chefkoch.de recipes, details and shopping lists.",
+  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/smlfg/chefkoch-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "chefkoch-mcp",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
