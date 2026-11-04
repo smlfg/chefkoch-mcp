@@ -24,7 +24,7 @@ classifiers = [
 ]
 dependencies = [
     "mcp>=1.20,<2",
-    "chefkoch-cli>=0.1.0",
+    "chefkoch-cli>=0.1.1",
 ]
 
 [project.scripts]
