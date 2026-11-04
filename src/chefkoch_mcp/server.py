@@ -137,10 +137,6 @@ def _guard(action: Callable[[], CallToolResult]) -> CallToolResult:
 
 @mcp.tool(
     name="search_recipes",
-    description=(
-        "Sucht Rezepte auf Chefkoch.de mit Filtern und liefert eine sortierte "
-        "Trefferliste. Search Chefkoch recipes with filters; read-only."
-    ),
     annotations=ToolAnnotations(
         title="Rezepte suchen",
         readOnlyHint=READ_ONLY.readOnlyHint,
@@ -198,7 +194,14 @@ def search_recipes(
         Field(description="Seite der clientseitig sortierten Treffer (>= 1).", ge=1),
     ] = 1,
 ) -> CallToolResult:
-    """Sucht Rezepte über dieselbe Service-Funktion wie ``chefkoch suche``."""
+    """Search Chefkoch.de recipes by keyword with optional filters and return a ranked hit list.
+
+    Use this when you need to discover recipes or narrow down candidates; use
+    get_recipe instead to show one recipe's details, and shopping_list instead
+    to combine ingredients from several recipes. The tool only reads from
+    Chefkoch.de over the network and never writes or asks for confirmation. It
+    returns structured result data plus a readable text summary.
+    """
 
     def action() -> CallToolResult:
         with ApiClient() as client:
@@ -225,10 +228,6 @@ def search_recipes(
 
 @mcp.tool(
     name="get_recipe",
-    description=(
-        "Zeigt ein Chefkoch-Rezept per ID, URL oder Suchbegriff mit auf "
-        "Portionen skalierten Zutaten. Show a Chefkoch recipe; read-only."
-    ),
     annotations=ToolAnnotations(
         title="Rezept anzeigen",
         readOnlyHint=READ_ONLY.readOnlyHint,
@@ -259,7 +258,14 @@ def get_recipe(
         ),
     ] = None,
 ) -> CallToolResult:
-    """Lädt ein Rezept über dieselbe Service-Funktion wie ``chefkoch rezept``."""
+    """Show a single Chefkoch.de recipe with ingredient amounts scaled to the requested portions.
+
+    Use this when you already have a recipe ID, URL or distinctive name; use
+    search_recipes instead to browse by keyword, and shopping_list instead to
+    aggregate ingredients across multiple recipes. The tool only reads from
+    Chefkoch.de over the network, writes nothing and needs no confirmation. It
+    returns structured recipe data plus a readable text summary.
+    """
 
     def action() -> CallToolResult:
         servings = service.validate_servings(portions)
@@ -272,10 +278,6 @@ def get_recipe(
 
 @mcp.tool(
     name="shopping_list",
-    description=(
-        "Erstellt aus mehreren Chefkoch-Rezepten eine zusammengefasste "
-        "Einkaufsliste mit skalierten Mengen. Build a shopping list; read-only."
-    ),
     annotations=ToolAnnotations(
         title="Einkaufsliste erstellen",
         readOnlyHint=READ_ONLY.readOnlyHint,
@@ -306,7 +308,14 @@ def shopping_list(
         ),
     ] = None,
 ) -> CallToolResult:
-    """Baut die Einkaufsliste über dieselben Funktionen wie ``chefkoch einkaufsliste``."""
+    """Build one aggregated shopping list from several Chefkoch.de recipes with scaled ingredient amounts.
+
+    Use this when you want combined quantities for a set of recipes; use
+    get_recipe instead to inspect a single recipe, and search_recipes instead
+    to find recipes by keyword first. The tool only reads from Chefkoch.de over
+    the network, writes nothing and needs no confirmation. It returns
+    structured list data plus a readable text summary.
+    """
 
     def action() -> CallToolResult:
         servings = service.validate_servings(portions)
