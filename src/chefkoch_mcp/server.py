@@ -1,0 +1,297 @@
+"""FastMCP-Server für Chefkoch.de – dünne Hülle um den Kern der chefkoch-cli."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from typing import Annotated, Any, Callable, Literal, Sequence
+
+import httpx
+from mcp.server.fastmcp import FastMCP
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
+from pydantic import Field
+
+from chefkoch_cli import service
+from chefkoch_cli.client import ApiClient
+from chefkoch_cli.errors import CliError
+from chefkoch_cli.formatting import (
+    format_recipe_text,
+    format_search_line,
+    format_shopping_text,
+)
+
+from . import __version__
+
+logger = logging.getLogger("chefkoch_mcp")
+
+READ_ONLY = ToolAnnotations(
+    readOnlyHint=True,
+    destructiveHint=False,
+    idempotentHint=True,
+    openWorldHint=True,
+)
+
+mcp = FastMCP(
+    "chefkoch",
+    instructions=(
+        "Read-only Zugriff auf Chefkoch.de: Rezepte suchen, Rezeptdetails mit "
+        "skalierten Zutaten anzeigen und Einkaufslisten aus mehreren Rezepten "
+        "erstellen. Alle Tools sind lesend und benötigen keinen Login."
+    ),
+)
+
+
+def _result(text: str, data: dict[str, Any]) -> CallToolResult:
+    return CallToolResult(
+        content=[TextContent(type="text", text=text)],
+        structuredContent=data,
+    )
+
+
+def _error(message: str) -> CallToolResult:
+    return CallToolResult(
+        content=[TextContent(type="text", text=message)],
+        isError=True,
+    )
+
+
+def _guard(action: Callable[[], CallToolResult]) -> CallToolResult:
+    try:
+        return action()
+    except CliError as exc:
+        return _error(exc.full_message())
+    except (httpx.TimeoutException, TimeoutError):
+        return _error(
+            "Zeitüberschreitung beim Abruf von Chefkoch.de. "
+            "Nächster Schritt: Verbindung prüfen und erneut versuchen."
+        )
+    except httpx.HTTPError as exc:
+        return _error(
+            f"Netzwerkfehler beim Abruf von Chefkoch.de: {exc}. "
+            "Nächster Schritt: Verbindung prüfen und erneut versuchen."
+        )
+    except OSError as exc:
+        return _error(
+            f"Verbindungsfehler zu Chefkoch.de: {exc}. "
+            "Nächster Schritt: CHEFKOCH_BASE_URL und Netzwerk prüfen."
+        )
+    except Exception as exc:  # noqa: BLE001 - nie einen Traceback an den Client geben
+        logger.exception("Unerwarteter Fehler in einem MCP-Tool")
+        return _error(
+            f"Unerwarteter Fehler: {exc}. "
+            "Nächster Schritt: Eingaben prüfen oder es später erneut versuchen."
+        )
+
+
+@mcp.tool(
+    name="search_recipes",
+    description=(
+        "Sucht Rezepte auf Chefkoch.de mit Filtern und liefert eine sortierte "
+        "Trefferliste. Search Chefkoch recipes with filters; read-only."
+    ),
+    annotations=ToolAnnotations(
+        title="Rezepte suchen",
+        readOnlyHint=READ_ONLY.readOnlyHint,
+        destructiveHint=READ_ONLY.destructiveHint,
+        idempotentHint=READ_ONLY.idempotentHint,
+        openWorldHint=READ_ONLY.openWorldHint,
+    ),
+)
+def search_recipes(
+    query: Annotated[
+        str,
+        Field(description="Suchbegriff, z. B. 'lasagne' oder 'vegane suppe'."),
+    ],
+    limit: Annotated[
+        int,
+        Field(description="Treffer pro Seite (1 bis 100).", ge=1, le=100),
+    ] = 10,
+    vegetarisch: Annotated[
+        bool,
+        Field(description="Nur vegetarische Rezepte (Detailprüfung über Tags)."),
+    ] = False,
+    vegan: Annotated[
+        bool,
+        Field(description="Nur vegane Rezepte; schließt vegetarisch ein."),
+    ] = False,
+    max_zeit: Annotated[
+        int | None,
+        Field(
+            description="Maximale Zubereitungszeit in Minuten (>= 0).",
+            ge=0,
+        ),
+    ] = None,
+    min_bewertung: Annotated[
+        float | None,
+        Field(
+            description="Minimale Bewertung von 0 bis 5 Sternen.",
+            ge=0,
+            le=5,
+        ),
+    ] = None,
+    schwierigkeit: Annotated[
+        Literal["simpel", "normal", "pfiffig"] | None,
+        Field(description="Schwierigkeitsgrad: simpel, normal oder pfiffig."),
+    ] = None,
+    sort: Annotated[
+        Literal["bewertung", "zeit", "neu"],
+        Field(
+            description=(
+                "Sortierung: bewertung (Standard), zeit oder neu."
+            )
+        ),
+    ] = "bewertung",
+    seite: Annotated[
+        int,
+        Field(description="Seite der clientseitig sortierten Treffer (>= 1).", ge=1),
+    ] = 1,
+) -> CallToolResult:
+    """Sucht Rezepte über dieselbe Service-Funktion wie ``chefkoch suche``."""
+
+    def action() -> CallToolResult:
+        with ApiClient() as client:
+            data = service.search_recipes(
+                client,
+                query,
+                vegetarisch=vegetarisch,
+                vegan=vegan,
+                max_zeit=max_zeit,
+                min_bewertung=min_bewertung,
+                schwierigkeit=schwierigkeit,
+                sort=sort,
+                limit=limit,
+                seite=seite,
+            )
+        text = "\n".join(
+            format_search_line(index, item)
+            for index, item in enumerate(data.get("results") or [], start=1)
+        )
+        return _result(text, data)
+
+    return _guard(action)
+
+
+@mcp.tool(
+    name="get_recipe",
+    description=(
+        "Zeigt ein Chefkoch-Rezept per ID, URL oder Suchbegriff mit auf "
+        "Portionen skalierten Zutaten. Show a Chefkoch recipe; read-only."
+    ),
+    annotations=ToolAnnotations(
+        title="Rezept anzeigen",
+        readOnlyHint=READ_ONLY.readOnlyHint,
+        destructiveHint=READ_ONLY.destructiveHint,
+        idempotentHint=READ_ONLY.idempotentHint,
+        openWorldHint=READ_ONLY.openWorldHint,
+    ),
+)
+def get_recipe(
+    recipe: Annotated[
+        str,
+        Field(
+            description=(
+                "Rezept-ID, Chefkoch-URL oder Suchbegriff, z. B. "
+                "'2812481433250378', 'https://www.chefkoch.de/rezepte/...' "
+                "oder 'vegane lasagne'."
+            )
+        ),
+    ],
+    portions: Annotated[
+        int | None,
+        Field(
+            description=(
+                "Zielportionen für die Zutaten (>= 1); ohne Angabe gelten die "
+                "Portionen des Rezepts."
+            ),
+            ge=1,
+        ),
+    ] = None,
+) -> CallToolResult:
+    """Lädt ein Rezept über dieselbe Service-Funktion wie ``chefkoch rezept``."""
+
+    def action() -> CallToolResult:
+        servings = service.validate_servings(portions)
+        with ApiClient() as client:
+            data = service.load_recipe(client, recipe, servings)
+        return _result(format_recipe_text(data), data)
+
+    return _guard(action)
+
+
+@mcp.tool(
+    name="shopping_list",
+    description=(
+        "Erstellt aus mehreren Chefkoch-Rezepten eine zusammengefasste "
+        "Einkaufsliste mit skalierten Mengen. Build a shopping list; read-only."
+    ),
+    annotations=ToolAnnotations(
+        title="Einkaufsliste erstellen",
+        readOnlyHint=READ_ONLY.readOnlyHint,
+        destructiveHint=READ_ONLY.destructiveHint,
+        idempotentHint=READ_ONLY.idempotentHint,
+        openWorldHint=READ_ONLY.openWorldHint,
+    ),
+)
+def shopping_list(
+    recipes: Annotated[
+        list[str],
+        Field(
+            description=(
+                "Rezept-IDs, Chefkoch-URLs oder Suchbegriffe; mindestens ein "
+                "Eintrag."
+            ),
+            min_length=1,
+        ),
+    ],
+    portions: Annotated[
+        int | None,
+        Field(
+            description=(
+                "Zielportionen für jedes Rezept (>= 1); ohne Angabe gelten die "
+                "Portionen der Rezepte."
+            ),
+            ge=1,
+        ),
+    ] = None,
+) -> CallToolResult:
+    """Baut die Einkaufsliste über dieselben Funktionen wie ``chefkoch einkaufsliste``."""
+
+    def action() -> CallToolResult:
+        servings = service.validate_servings(portions)
+        loaded: list[dict[str, Any]] = []
+        with ApiClient() as client:
+            for reference in recipes:
+                loaded.append(service.load_recipe(client, reference, servings))
+        data = service.build_shopping_list(loaded, servings)
+        return _result(format_shopping_text(data["items"], servings), data)
+
+    return _guard(action)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="chefkoch-mcp",
+        description=(
+            "MCP-Server für Chefkoch.de (stdio, ausschließlich lesend). "
+            "Startet ohne Argumente den Server."
+        ),
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"chefkoch-mcp {__version__}",
+    )
+    parser.parse_args(argv)
+
+    logging.basicConfig(
+        level=logging.WARNING,
+        stream=sys.stderr,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+    mcp.run()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
