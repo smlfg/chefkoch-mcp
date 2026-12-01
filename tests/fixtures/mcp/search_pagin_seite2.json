@@ -1,0 +1,24 @@
+{
+  "count": 250,
+  "queryId": "pagin",
+  "results": [
+    {
+      "score": 1,
+      "recipe": {
+        "id": "9000000000000022",
+        "title": "Rote Linsen-Curry mit Suesskartoffeln",
+        "subtitle": "",
+        "createdAt": "2023-11-02T19:05:00+01:00",
+        "difficulty": 2,
+        "preparationTime": 45,
+        "rating": {
+          "numVotes": 1257,
+          "rating": 4.78
+        },
+        "siteUrl": "https://www.chefkoch.de/rezepte/9000000000000022/Rote-Linsen-Curry-mit-Suesskartoffeln.html",
+        "slug": "Rote-Linsen-Curry-mit-Suesskartoffeln",
+        "hasImage": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "count": 250,
+  "queryId": "pagin",
+  "results": [
+    {
+      "score": 2,
+      "recipe": {
+        "id": "9000000000000011",
+        "title": "Linsen-Curry ohne Resonanz",
+        "subtitle": "",
+        "createdAt": "2024-01-08T12:00:00+01:00",
+        "difficulty": 1,
+        "preparationTime": 20,
+        "rating": {
+          "numVotes": 2,
+          "rating": 3.2
+        },
+        "siteUrl": "https://www.chefkoch.de/rezepte/9000000000000011/Linsen-Curry-ohne-Resonanz.html",
+        "slug": "Linsen-Curry-ohne-Resonanz",
+        "hasImage": true
+      }
+    },
+    {
+      "score": 1,
+      "recipe": {
+        "id": "9000000000000012",
+        "title": "Linsen-Curry mit mittlerer Bewertung",
+        "subtitle": "",
+        "createdAt": "2023-09-14T17:45:00+02:00",
+        "difficulty": 2,
+        "preparationTime": 35,
+        "rating": {
+          "numVotes": 900,
+          "rating": 4.1
+        },
+        "siteUrl": "https://www.chefkoch.de/rezepte/9000000000000012/Linsen-Curry-mit-mittlerer-Bewertung.html",
+        "slug": "Linsen-Curry-mit-mittlerer-Bewertung",
+        "hasImage": true
+      }
+    }
+  ]
+}

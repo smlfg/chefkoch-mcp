@@ -1,0 +1,42 @@
+{
+  "count": 2,
+  "queryId": "bewertung",
+  "results": [
+    {
+      "score": 2,
+      "recipe": {
+        "id": "9000000000000001",
+        "title": "Linsen-Curry mit drei Stimmen",
+        "subtitle": "",
+        "createdAt": "2024-05-04T18:20:00+02:00",
+        "difficulty": 1,
+        "preparationTime": 25,
+        "rating": {
+          "numVotes": 3,
+          "rating": 5
+        },
+        "siteUrl": "https://www.chefkoch.de/rezepte/9000000000000001/Linsen-Curry-mit-drei-Stimmen.html",
+        "slug": "Linsen-Curry-mit-drei-Stimmen",
+        "hasImage": true
+      }
+    },
+    {
+      "score": 1,
+      "recipe": {
+        "id": "9000000000000002",
+        "title": "Rote Linsen-Curry mit Suesskartoffeln",
+        "subtitle": "",
+        "createdAt": "2023-11-02T19:05:00+01:00",
+        "difficulty": 2,
+        "preparationTime": 45,
+        "rating": {
+          "numVotes": 1257,
+          "rating": 4.78
+        },
+        "siteUrl": "https://www.chefkoch.de/rezepte/9000000000000002/Rote-Linsen-Curry-mit-Suesskartoffeln.html",
+        "slug": "Rote-Linsen-Curry-mit-Suesskartoffeln",
+        "hasImage": true
+      }
+    }
+  ]
+}
