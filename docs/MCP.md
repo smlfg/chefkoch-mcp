@@ -4,8 +4,14 @@
 [`chefkoch-cli`](https://github.com/smlfg/chefkoch-cli) als MCP-Server über
 stdio bereit. Der Server importiert den CLI-Kern (`chefkoch_cli.service` und
 `chefkoch_cli.client`) und ruft dieselben Funktionen wie die Unterkommandos
-`suche`, `rezept` und `einkaufsliste` auf. Es gibt keine zweite
-Implementierung der Fachlogik.
+`rezept` und `einkaufsliste` auf.
+
+Die Suche (`chefkoch_mcp.search`) liegt im Server, weil der CLI-Kern seine
+Treffer mit `limit=500` in einer Anfrage holt und die Chefkoch-API höchstens
+100 Treffer je Anfrage annimmt (sonst HTTP 406, Issue #1). Der Server fragt
+deshalb Seiten mit `offset` ab und gewichtet die Bewertung mit der
+Stimmenzahl (Bayes-Mittel), damit Rezepte mit sehr wenigen Stimmen nicht
+voranstehen.
 
 ## Meta
 
@@ -54,6 +60,8 @@ zum Repo.
  {"method":"GET","path":"/v2/recipes","query_contains":"spinat","response":"tests/fixtures/mcp/search_vegetarische_spinat_lasagne.json","status":200,"content_type":"application/json"},
  {"method":"GET","path":"/v2/recipes","query_contains":"vegane","response":"tests/fixtures/mcp/search_vegane_lasagne.json","status":200,"content_type":"application/json"},
  {"method":"GET","path":"/v2/recipes","query_contains":"lasagne","response":"tests/fixtures/mcp/search_lasagne.json","status":200,"content_type":"application/json"},
+ {"method":"GET","path":"/v2/recipes","query_contains":"bewertung","response":"tests/fixtures/mcp/search_bewertung.json","status":200,"content_type":"application/json"},
+ {"method":"GET","path":"/v2/recipes","query_contains":"pagin","response":"tests/fixtures/mcp/search_pagin_seite1.json","status":200,"content_type":"application/json"},
  {"method":"GET","path":"/v2/recipes/2812481433250378","response":"tests/fixtures/mcp/recipe_2812481433250378.json","status":200,"content_type":"application/json"},
  {"method":"GET","path":"/v2/recipes/2114131340630587","response":"tests/fixtures/mcp/recipe_2114131340630587.json","status":200,"content_type":"application/json"}]
 ```
@@ -62,6 +70,7 @@ zum Repo.
 
 ```mcp-calls
 [{"tool": "search_recipes", "arguments": {"query": "lasagne", "limit": 5}, "expect": ["Lasagne", "745721177147257"]},
+ {"tool": "search_recipes", "arguments": {"query": "bewertung", "limit": 5}, "expect": ["Rote Linsen-Curry mit Suesskartoffeln", "9000000000000002"]},
  {"tool": "get_recipe", "arguments": {"recipe": "2812481433250378", "portions": 4}, "expect": ["Die ultimative vegane Lasagne", "Naturtofu"]},
  {"tool": "shopping_list", "arguments": {"recipes": ["2812481433250378", "2114131340630587"], "portions": 4}, "expect": ["Knoblauchzehe(n)", "Käse, geriebener"]}]
 ```
