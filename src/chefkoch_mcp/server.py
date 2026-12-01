@@ -23,6 +23,7 @@ from chefkoch_cli.formatting import (
 )
 
 from . import __version__
+from .search import search_recipes as search_recipes_service
 
 logger = logging.getLogger("chefkoch_mcp")
 
@@ -156,11 +157,16 @@ def search_recipes(
     ] = 10,
     vegetarisch: Annotated[
         bool,
-        Field(description="Nur vegetarische Rezepte (Detailprüfung über Tags)."),
+        Field(description="Nur vegetarische Rezepte (Filter über die Tags der API)."),
     ] = False,
     vegan: Annotated[
         bool,
-        Field(description="Nur vegane Rezepte; schließt vegetarisch ein."),
+        Field(
+            description=(
+                "Nur vegane Rezepte (Filter über die Tags der API); "
+                "schließt vegetarisch ein."
+            )
+        ),
     ] = False,
     max_zeit: Annotated[
         int | None,
@@ -185,7 +191,8 @@ def search_recipes(
         Literal["bewertung", "zeit", "neu"],
         Field(
             description=(
-                "Sortierung: bewertung (Standard), zeit oder neu."
+                "Sortierung: bewertung (Standard, mit Stimmenzahl gewichtet), "
+                "zeit oder neu."
             )
         ),
     ] = "bewertung",
@@ -205,7 +212,7 @@ def search_recipes(
 
     def action() -> CallToolResult:
         with ApiClient() as client:
-            data = service.search_recipes(
+            data = search_recipes_service(
                 client,
                 query,
                 vegetarisch=vegetarisch,
